@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عالم أبطال الساينس - رابعة ابتدائي</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Cairo', 'sans-serif'], en: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        game: {
+                            bg: '#0f172a',
+                            panel: '#1e293b',
+                            primary: '#3b82f6',
+                            accent: '#f59e0b',
+                            danger: '#ef4444',
+                            success: '#10b981'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'bounce-slow': 'bounce 2s infinite',
+                        'pulse-glow': 'pulseGlow 2s infinite'
+                    },
+                    keyframes: {
+                        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+                        shake: { '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' }, '20%, 80%': { transform: 'translate3d(2px, 0, 0)' }, '30%, 50%, 70%': { transform: 'translate3d(-5px, 0, 0)' }, '40%, 60%': { transform: 'translate3d(5px, 0, 0)' } },
+                        pulseGlow: { '0%, 100%': { boxShadow: '0 0 15px rgba(59, 130, 246, 0.5)' }, '50%': { boxShadow: '0 0 30px rgba(59, 130, 246, 0.9)' } }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; overflow-x: hidden; user-select: none; }
+        
+        .en-text { direction: ltr; text-align: left; font-family: 'Nunito', sans-serif; }
+        
+        /* Interactive Elements */
+        .btn-game { transition: all 0.15s ease; cursor: pointer; }
+        .btn-game:hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.1); }
+        .btn-game:active { transform: translateY(1px) scale(0.98); }
+
+        /* 3D Flip Card Magic */
+        .perspective-1000 { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        .card-transition { transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 4px; }
+
+        /* Particles */
+        .particle { position: fixed; pointer-events: none; z-index: 9999; animation: flyUp 1s ease-out forwards; font-size: 2rem; }
+        @keyframes flyUp { 0% { transform: translateY(0) scale(0.5); opacity: 1; } 100% { transform: translateY(-100px) scale(1.5); opacity: 0; } }
+
+        /* Health Bar Transition */
+        .hp-bar { transition: width 0.3s ease-in-out, background-color 0.3s ease; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- Start Overlay for Audio Init -->
+    <div id="start-screen" class="fixed inset-0 bg-game-bg z-50 flex flex-col items-center justify-center">
+        <div class="text-7xl mb-6 animate-float">🚀</div>
+        <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-8 text-center drop-shadow-lg">عالم أبطال الساينس</h1>
+        <p class="text-xl text-slate-300 font-bold mb-10 text-center px-4">ألعاب المراجعة التفاعلية (Primary 4 - Units 3 & 4)</p>
+        <button onclick="initApp()" class="btn-game bg-blue-600 border-b-4 border-blue-800 text-white text-2xl font-black py-4 px-12 rounded-full animate-pulse-glow">
+            اضغط للبدء 🎮
+        </button>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-game-panel/80 backdrop-blur-md border-b border-white/10 sticky top-0 z-40 p-4 shadow-lg hidden" id="main-header">
+        <div class="container mx-auto flex justify-between items-center">
+            <button onclick="showView('menu')" class="btn-game flex items-center gap-2 text-white font-bold bg-white/10 px-4 py-2 rounded-xl border border-white/20">
+                <span>🏠</span> القائمة
+            </button>
+            <div class="bg-black/50 border border-amber-500/50 px-5 py-2 rounded-xl flex items-center gap-3">
+                <span class="text-xs text-amber-400 font-black tracking-widest hidden md:block">نقاطك:</span>
+                <div class="text-xl md:text-2xl font-black text-white flex items-center gap-2">
+                    <span>🌟</span><span id="global-xp">0</span> <span class="text-xs text-slate-400">XP</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow container mx-auto px-4 py-6 relative" id="main-content">
+
+        <!-- ===================================== -->
+        <!-- VIEW 1: MAIN MENU -->
+        <!-- ===================================== -->
+        <section id="view-menu" class="hidden h-full flex flex-col items-center justify-center py-10">
+            <h2 class="text-3xl md:text-5xl font-black text-white mb-10 text-center">اختر مهمتك يا بطل 🗺️</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+                
+                <!-- Game 1: Flashcards -->
+                <div onclick="startGame1()" class="btn-game bg-gradient-to-b from-game-panel to-slate-800 border-2 border-purple-500 p-6 rounded-3xl text-center shadow-[0_10px_20px_rgba(139,92,246,0.2)]">
+                    <div class="text-6xl mb-4">🧠</div>
+                    <h3 class="text-2xl font-black text-purple-400 mb-2">مهمة الذاكرة</h3>
+                    <p class="text-slate-400 font-bold text-sm mb-4">بطاقات المراجعة الذكية للمصطلحات والمفاهيم.</p>
+                    <span class="inline-block bg-purple-600 text-white px-6 py-2 rounded-full font-black">العب الآن</span>
+                </div>
+
+                <!-- Game 2: Boss Battle -->
+                <div onclick="startGame2()" class="btn-game bg-gradient-to-b from-game-panel to-slate-800 border-2 border-blue-500 p-6 rounded-3xl text-center shadow-[0_10px_20px_rgba(59,130,246,0.2)]">
+                    <div class="text-6xl mb-4">👾</div>
+                    <h3 class="text-2xl font-black text-blue-400 mb-2">معركة الزعيم</h3>
+                    <p class="text-slate-400 font-bold text-sm mb-4">أجب على أسئلة (اختر، صح/خطأ) لتهزم الوحش!</p>
+                    <span class="inline-block bg-blue-600 text-white px-6 py-2 rounded-full font-black">قاتل الآن</span>
+                </div>
+
+                <!-- Game 3: Give Reasons -->
+                <div onclick="startGame3()" class="btn-game bg-gradient-to-b from-game-panel to-slate-800 border-2 border-emerald-500 p-6 rounded-3xl text-center shadow-[0_10px_20px_rgba(16,185,129,0.2)]">
+                    <div class="text-6xl mb-4">🦸‍♂️</div>
+                    <h3 class="text-2xl font-black text-emerald-400 mb-2">تحدي العباقرة</h3>
+                    <p class="text-slate-400 font-bold text-sm mb-4">أسئلة (Give Reasons) و (What Happens).</p>
+                    <span class="inline-block bg-emerald-600 text-white px-6 py-2 rounded-full font-black">تحدى الآن</span>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 2: FLASHCARDS MISSION -->
+        <!-- ===================================== -->
+        <section id="view-game1" class="hidden max-w-2xl mx-auto flex flex-col items-center">
+            <div class="w-full flex justify-between text-white font-bold mb-6 bg-game-panel p-4 rounded-2xl border border-white/10">
+                <span class="text-purple-400 text-lg">مهمة الذاكرة</span>
+                <span class="bg-purple-600 px-3 py-1 rounded-lg" id="fc-progress">1 / 10</span>
+            </div>
+
+            <!-- Pre-defined HTML Structure (Safe from InnerHTML resets) -->
+            <div class="perspective-1000 w-full h-[350px] mb-8 cursor-pointer group" onclick="flipFlashcard()">
+                <div id="fc-card" class="relative w-full h-full preserve-3d card-transition shadow-2xl">
+                    <!-- Front -->
+                    <div class="absolute inset-0 backface-hidden bg-slate-800 border-2 border-purple-500 rounded-3xl flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-4xl mb-4">❓</span>
+                        <h2 class="text-3xl font-black text-white en-text leading-snug" id="fc-term">Term</h2>
+                        <p class="mt-8 text-purple-400 font-bold text-sm bg-purple-500/10 px-4 py-2 rounded-full">اضغط لقلب البطاقة وكشف المعنى</p>
+                    </div>
+                    <!-- Back -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-purple-900 to-indigo-900 border-2 border-purple-400 rounded-3xl flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-4xl mb-4">💡</span>
+                        <p class="text-xl md:text-2xl font-black text-white en-text leading-relaxed mb-4" id="fc-def-en">Definition EN</p>
+                        <p class="text-lg font-bold text-purple-200 border-t border-white/20 pt-4 w-full" id="fc-def-ar">Definition AR</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-4 w-full">
+                <button onclick="prevFlashcard()" class="btn-game flex-1 bg-slate-700 text-white font-bold py-4 rounded-2xl border-b-4 border-slate-900">السابق</button>
+                <button onclick="nextFlashcard()" class="btn-game flex-1 bg-purple-600 text-white font-bold py-4 rounded-2xl border-b-4 border-purple-800">التالي ⏭️</button>
+            </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 3: BOSS BATTLE -->
+        <!-- ===================================== -->
+        <section id="view-game2" class="hidden max-w-4xl mx-auto flex flex-col items-center">
+            
+            <!-- Battle Arena -->
+            <div class="w-full flex flex-col md:flex-row gap-6 mb-8">
+                <!-- Player -->
+                <div class="flex-1 bg-game-panel p-4 rounded-2xl border-2 border-blue-500 text-center shadow-lg relative">
+                    <h3 class="text-white font-black mb-2">أنت (البطل) 🦸‍♂️</h3>
+                    <div class="w-full bg-slate-900 h-6 rounded-full border border-white/20 overflow-hidden">
+                        <div id="player-hp" class="hp-bar h-full bg-green-500" style="width: 100%;"></div>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1 font-bold">HP: <span id="player-hp-txt">100</span></p>
+                </div>
+                
+                <div class="hidden md:flex items-center text-4xl font-black text-red-500 animate-pulse">VS</div>
+
+                <!-- Boss -->
+                <div id="boss-container" class="flex-1 bg-game-panel p-4 rounded-2xl border-2 border-red-500 text-center shadow-lg relative transition-transform">
+                    <h3 class="text-white font-black mb-2">الزعيم الصخري 👾</h3>
+                    <div class="w-full bg-slate-900 h-6 rounded-full border border-white/20 overflow-hidden flex justify-end">
+                        <div id="boss-hp" class="hp-bar h-full bg-red-500" style="width: 100%;"></div>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1 font-bold">HP: <span id="boss-hp-txt">100</span></p>
+                </div>
+            </div>
+
+            <!-- Question Panel -->
+            <div class="w-full bg-slate-800 border border-slate-600 p-6 md:p-10 rounded-3xl shadow-xl relative" id="boss-q-card">
+                <div class="absolute top-4 right-4 bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-black" id="boss-q-type">MCQ</div>
+                
+                <h2 class="text-2xl md:text-3xl font-black text-white en-text leading-snug mb-4 mt-4" id="boss-q-en">Question?</h2>
+                <p class="text-amber-400 font-bold text-lg mb-8 pb-4 border-b border-white/10" id="boss-q-ar">السؤال</p>
+                
+                <div id="boss-options" class="flex flex-col gap-3">
+                    <!-- Buttons pre-defined, updated via JS -->
+                    <button id="b-opt-0" onclick="evalBoss(0)" class="btn-game w-full bg-slate-700 text-white p-4 rounded-xl font-bold en-text text-right border-2 border-slate-600 hover:border-blue-400 hidden"></button>
+                    <button id="b-opt-1" onclick="evalBoss(1)" class="btn-game w-full bg-slate-700 text-white p-4 rounded-xl font-bold en-text text-right border-2 border-slate-600 hover:border-blue-400 hidden"></button>
+                    <button id="b-opt-2" onclick="evalBoss(2)" class="btn-game w-full bg-slate-700 text-white p-4 rounded-xl font-bold en-text text-right border-2 border-slate-600 hover:border-blue-400 hidden"></button>
+                    <button id="b-opt-3" onclick="evalBoss(3)" class="btn-game w-full bg-slate-700 text-white p-4 rounded-xl font-bold en-text text-right border-2 border-slate-600 hover:border-blue-400 hidden"></button>
+                </div>
+
+                <div id="boss-feedback" class="hidden mt-6 text-center font-black text-2xl py-4 rounded-xl"></div>
+                <button id="btn-boss-next" onclick="nextBossQ()" class="hidden btn-game w-full mt-4 bg-blue-600 text-white font-black text-xl py-4 rounded-xl border-b-4 border-blue-800">السؤال التالي ⏭️</button>
+            </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 4: GENIUS CHALLENGE (GIVE REASONS) -->
+        <!-- ===================================== -->
+        <section id="view-game3" class="hidden max-w-2xl mx-auto flex flex-col items-center">
+            <div class="w-full flex justify-between text-white font-bold mb-4 bg-game-panel p-4 rounded-2xl border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                <span class="text-emerald-400 text-lg">تحدي العباقرة 🦸‍♂️</span>
+                <span class="bg-emerald-600 px-3 py-1 rounded-lg" id="rs-progress">1 / 10</span>
+            </div>
+
+            <!-- Rigid 3D Card Structure -->
+            <div class="perspective-1000 w-full h-[380px] mb-6">
+                <div id="rs-card-inner" class="relative w-full h-full preserve-3d card-transition">
+                    
+                    <!-- Front (Question) -->
+                    <div class="absolute inset-0 backface-hidden bg-slate-800 border-2 border-emerald-500 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-lg">
+                        <span class="text-5xl mb-4 animate-bounce-slow drop-shadow-lg">❓</span>
+                        <div id="rs-type" class="bg-emerald-900/50 text-emerald-400 px-3 py-1 rounded-full text-xs font-black uppercase mb-4 border border-emerald-500/30">Give Reason</div>
+                        <h2 class="text-xl md:text-3xl font-black text-white en-text leading-snug mb-4 w-full" id="rs-q-en">Question?</h2>
+                        <p class="text-blue-200 text-lg font-bold border-t border-white/10 pt-4 w-full" id="rs-q-ar">السؤال</p>
+                        
+                        <button onclick="flipReasonCard()" class="btn-game mt-auto bg-emerald-600 text-white font-black py-3 px-8 rounded-full border-b-4 border-emerald-800 w-full md:w-auto">
+                            شاهد الإجابة 👀
+                        </button>
+                    </div>
+
+                    <!-- Back (Answer & Eval) -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-emerald-900 to-slate-900 border-2 border-emerald-400 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-lg">
+                        <span class="text-5xl mb-2 drop-shadow-lg">💡</span>
+                        <h2 class="text-lg md:text-2xl font-black text-emerald-300 en-text leading-snug mb-3 w-full" id="rs-a-en">Answer</h2>
+                        <p class="text-white text-base md:text-lg font-bold border-t border-white/20 pt-3 mb-auto w-full" id="rs-a-ar">الإجابة</p>
+                        
+                        <div class="w-full bg-black/40 p-4 rounded-xl border border-emerald-500/30">
+                            <p class="text-sm text-emerald-100 font-bold mb-3">هل أجبت في سرك بشكل صحيح؟</p>
+                            <div class="flex gap-3">
+                                <button onclick="evalReason(true, event)" class="btn-game flex-1 bg-green-600 text-white font-bold py-3 rounded-lg border-b-4 border-green-800">😎 صح (+15)</button>
+                                <button onclick="evalReason(false, event)" class="btn-game flex-1 bg-red-600 text-white font-bold py-3 rounded-lg border-b-4 border-red-800">😅 خطأ</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================== -->
+        <!-- VIEW 5: RESULT SCREEN -->
+        <!-- ===================================== -->
+        <section id="view-result" class="hidden w-full max-w-xl mx-auto text-center py-10">
+            <span id="res-emoji" class="text-8xl mb-6 block animate-float">🏆</span>
+            <h2 id="res-title" class="text-4xl md:text-6xl font-black text-white mb-4">تم إنجاز المهمة!</h2>
+            <p id="res-msg" class="text-xl text-slate-400 font-bold mb-10">أنت حقاً بطل من أبطال الساينس.</p>
+            
+            <div class="bg-game-panel border-2 border-amber-500 p-8 rounded-3xl mb-10 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+                <p class="text-white font-bold text-lg mb-2">نقاط الخبرة المكتسبة</p>
+                <div class="text-6xl font-black text-amber-400" id="res-score">+0 XP</div>
+            </div>
+
+            <button onclick="showView('menu')" class="btn-game bg-blue-600 text-white font-black text-2xl py-4 px-12 rounded-full border-b-4 border-blue-800 shadow-[0_0_20px_rgba(59,130,246,0.5)] w-full md:w-auto">
+                القائمة الرئيسية 🏠
+            </button>
+        </section>
+
+    </main>
+
+    <!-- THE ENGINE (JavaScript) -->
+    <script>
+        // =====================================
+        // 1. DATA CENTER
+        // =====================================
+        const DB = {
+            flashcards: [
+                { t: "The Sun ☀️", en: "Main source of energy on Earth.", ar: "المصدر الرئيسي للطاقة على الأرض." },
+                { t: "Wasted Energy 🔥", en: "Energy that doesn't help the device do its job.", ar: "طاقة مهدرة لا تساعد الجهاز، غالباً حرارة." },
+                { t: "Biofuels 🌱", en: "Renewable fuels from planted living organisms.", ar: "وقود حيوي: متجدد يُزرع (الخشب، الفحم النباتي)." },
+                { t: "Fossil Fuels 🛢️", en: "Non-renewable fuels from dead organisms.", ar: "وقود حفري: غير متجدد من بقايا كائنات ميتة (فحم، بترول)." },
+                { t: "Acid Rain 🌧️", en: "Caused by Carbon dioxide. Dissolves rocks.", ar: "أمطار حمضية: تذيب الصخور، ناتجة عن ثاني أكسيد الكربون." },
+                { t: "Weathering 🔨", en: "Breaking down of rocks into smaller pieces.", ar: "التجوية: تكسير وتفتيت الصخور." },
+                { t: "Erosion 💨", en: "Moving of sediments from one place to another.", ar: "التعرية: نقل الفتات الصخري." },
+                { t: "Deposition ⏬", en: "Dropping or settling of sediments in a new place.", ar: "الترسيب: إرساء وتجميع الرواسب." },
+                { t: "Delta 🔽", en: "Triangle-shaped landform formed when a river meets a sea.", ar: "الدلتا: أرض مثلثة تتكون بالترسيب عند مصب النهر." }
+            ],
+            boss: [
+                { type: "MCQ", en: "Energy source in a toy car is ______.", ar: "مصدر طاقة السيارة اللعبة هو ______.", opts: ["engine", "battery", "tires", "fuel"], ans: 1 },
+                { type: "MCQ", en: "Inside a battery, energy is stored as ______ energy.", ar: "تخزن الطاقة في البطارية كطاقة ______.", opts: ["Thermal", "Kinetic", "Chemical", "Light"], ans: 2 },
+                { type: "MCQ", en: "Coal is formed from the remains of ______.", ar: "يتكون الفحم من بقايا ______.", opts: ["Marine animals", "Dead plants", "Rocks"], ans: 1 },
+                { type: "MCQ", en: "Acid rain is formed by ______ gas.", ar: "تتكون الأمطار الحمضية بسبب غاز ______.", opts: ["Oxygen", "Carbon dioxide", "Nitrogen"], ans: 1 },
+                { type: "T/F", en: "Energy can be destroyed.", ar: "يمكن للطاقة أن تفنى.", opts: ["True", "False"], ans: 1 },
+                { type: "T/F", en: "Biofuels are renewable resources.", ar: "الوقود الحيوي مصادر متجددة.", opts: ["True", "False"], ans: 0 },
+                { type: "MCQ", en: "Breaking down rocks into smaller pieces is ______.", ar: "تكسير الصخور لقطع أصغر يسمى ______.", opts: ["Erosion", "Weathering", "Deposition"], ans: 1 },
+                { type: "MCQ", en: "Rusting of rocks is ______ weathering.", ar: "صدأ الصخور مثال للتجوية الـ ______.", opts: ["Mechanical", "Chemical", "Physical"], ans: 1 },
+                { type: "TERM", en: "Moving of sediments from one place to another.", ar: "نقل الفتات من مكان لآخر.", opts: ["Erosion", "Weathering", "Delta"], ans: 0 },
+                { type: "T/F", en: "Sand dunes are formed by wind deposition.", ar: "الكثبان الرملية تتكون بترسيب الرياح.", opts: ["True", "False"], ans: 0 }
+            ],
+            reasoning: [
+                { t: "Give Reason", q_en: "A toy car needs a battery.", q_ar: "السيارة اللعبة تحتاج لبطارية.", a_en: "Because it stores chemical energy that converts to electrical.", a_ar: "لأنها تخزن طاقة كيميائية تتحول لكهربائية." },
+                { t: "Give Reason", q_en: "Thermal energy in a phone is wasted energy.", q_ar: "الحرارة في الهاتف المحمول طاقة مهدرة.", a_en: "Because it does not help the phone do its main function.", a_ar: "لأنها لا تساعد الهاتف على أداء وظيفته." },
+                { t: "Give Reason", q_en: "Fossil fuels are non-renewable.", q_ar: "الوقود الحفري غير متجدد.", a_en: "Because they are consumed faster than their formation.", a_ar: "لأنها تُستهلك أسرع من تكونها (تحتاج ملايين السنين)." },
+                { t: "What Happens", q_en: "Carbon dioxide increases in air.", q_ar: "زيادة ثاني أكسيد الكربون في الهواء.", a_en: "Forms acid rain and global warming.", a_ar: "يُكون أمطار حمضية ويسبب الاحتباس الحراري." },
+                { t: "Give Reason", q_en: "Farmers use greenhouses.", q_ar: "يستخدم المزارعون الصوب الزراعية.", a_en: "To plant warm-climate crops by converting radiant energy to thermal.", a_ar: "لتحويل الطاقة الإشعاعية لحرارية وزراعة محاصيل الصيف." },
+                { t: "Give Reason", q_en: "Iron-rich rocks turn red and become weak.", q_ar: "احمرار وضعف الصخور الغنية بالحديد.", a_en: "Due to chemical weathering by Oxygen (Rust).", a_ar: "بسبب التجوية الكيميائية بواسطة الأكسجين (الصدأ)." },
+                { t: "What Happens", q_en: "Water freezes inside rock cracks.", q_ar: "تجمد الماء في شقوق الصخر.", a_en: "Water expands and breaks the rock (Mechanical weathering).", a_ar: "يتمدد الماء ويكسر الصخر (تجوية ميكانيكية)." },
+                { t: "Give Reason", q_en: "A canyon has very steep sides.", q_ar: "للأخدود (Canyon) جوانب شديدة الانحدار.", a_en: "Because it was carved by a fast-flowing river over millions of years.", a_ar: "لأنه نُحت بواسطة نهر سريع عبر ملايين السنين." },
+                { t: "Give Reason", q_en: "Formation of a delta.", q_ar: "تكوّن الدلتا عند نهاية النهر.", a_en: "Because the river slows down when it meets the sea, depositing sediments.", a_ar: "لأن النهر يتباطأ عند التقائه بالبحر فيرسب الفتات." }
+            ]
+        };
+
+        // =====================================
+        // 2. GLOBAL SYSTEM
+        // =====================================
+        let globalXP = 0;
+        let audioCtx = null;
+        let isMuted = false;
+        const views = ['menu', 'game1', 'game2', 'game3', 'result'];
+
+        function initApp() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('main-header').classList.remove('hidden');
+            
+            // Init Audio context
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            playSound('win');
+            showView('menu');
+        }
+
+        function playSound(type) {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'correct') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(400, now); osc.frequency.setValueAtTime(800, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                [400, 500, 600, 800].forEach((freq, i) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.type = 'square'; o.frequency.value = freq;
+                    g.gain.setValueAtTime(0.05, now + i*0.15); g.gain.linearRampToValueAtTime(0, now + i*0.15 + 0.2);
+                    o.connect(g); g.connect(audioCtx.destination); o.start(now + i*0.15); o.stop(now + i*0.15 + 0.2);
+                });
+            }
+        }
+
+        function addXP(amount) {
+            globalXP += amount;
+            const el = document.getElementById('global-xp');
+            el.innerText = globalXP;
+            el.parentElement.parentElement.classList.remove('animate-pulse-glow');
+            void el.parentElement.parentElement.offsetWidth;
+            el.parentElement.parentElement.classList.add('animate-pulse-glow');
+        }
+
+        function spawnStars(e, count=3) {
+            for(let i=0; i<count; i++) {
+                setTimeout(() => {
+                    const p = document.createElement('div');
+                    p.innerText = '⭐'; p.className = 'particle';
+                    p.style.left = (e ? e.clientX - 20 : window.innerWidth/2) + 'px';
+                    p.style.top = (e ? e.clientY - 20 : window.innerHeight/2) + 'px';
+                    document.body.appendChild(p);
+                    setTimeout(() => p.remove(), 1000);
+                }, i * 100);
+            }
+        }
+
+        function showView(viewId) {
+            playSound('click');
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if(el) { el.classList.remove('flex', 'active'); el.classList.add('hidden'); }
+            });
+            const target = document.getElementById(`view-${viewId}`);
+            if(target) { target.classList.remove('hidden'); target.classList.add('flex', 'active'); }
+            window.scrollTo(0,0);
+        }
+
+        function triggerEndScreen(score, msg, emoji) {
+            document.getElementById('res-score').innerText = `+${score} XP`;
+            document.getElementById('res-msg').innerText = msg;
+            document.getElementById('res-emoji').innerText = emoji;
+            showView('result');
+            playSound('win');
+            if(score > 0) spawnStars(null, 10);
+        }
+
+        // =====================================
+        // GAME 1: FLASHCARDS MISSION
+        // =====================================
+        let fcIdx = 0;
+        function startGame1() {
+            fcIdx = 0;
+            DB.flashcards.sort(() => Math.random() - 0.5); // Shuffle
+            showView('game1');
+            updateFlashcard();
+        }
+        function updateFlashcard() {
+            const card = document.getElementById('fc-card');
+            card.style.transition = 'none';
+            card.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                const d = DB.flashcards[fcIdx];
+                document.getElementById('fc-term').innerText = d.t;
+                document.getElementById('fc-def-en').innerText = d.en;
+                document.getElementById('fc-def-ar').innerText = d.ar;
+                document.getElementById('fc-progress').innerText = `${fcIdx + 1} / ${DB.flashcards.length}`;
+                card.style.transition = 'transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1)';
+            }, 50);
+        }
+        function flipFlashcard() {
+            playSound('click');
+            document.getElementById('fc-card').classList.toggle('rotate-y-180');
+        }
+        function nextFlashcard() {
+            playSound('click');
+            addXP(2); // Small reward for reading
+            fcIdx++;
+            if(fcIdx >= DB.flashcards.length) triggerEndScreen(DB.flashcards.length * 2, "لقد راجعت جميع المصطلحات بنجاح!", "🧠");
+            else updateFlashcard();
+        }
+        function prevFlashcard() {
+            playSound('click');
+            if(fcIdx > 0) { fcIdx--; updateFlashcard(); }
+        }
+
+        // =====================================
+        // GAME 2: BOSS BATTLE
+        // =====================================
+        let bState = { qIdx: 0, pHP: 100, bHP: 100, dmg: 10, qs: [], answered: false, score: 0 };
+        
+        function startGame2() {
+            bState.qs = [...DB.boss].sort(() => Math.random() - 0.5);
+            bState.qIdx = 0; bState.pHP = 100; bState.bHP = 100; bState.dmg = 100 / bState.qs.length;
+            bState.score = 0;
+            
+            updateHPBar('player-hp', 100);
+            updateHPBar('boss-hp', 100);
+            
+            showView('game2');
+            loadBossQ();
+        }
+
+        function updateHPBar(id, val) {
+            const bar = document.getElementById(id);
+            document.getElementById(`${id}-txt`).innerText = Math.round(val);
+            bar.style.width = `${val}%`;
+            if(val > 50) bar.className = 'hp-bar h-full bg-green-500';
+            else if(val > 20) bar.className = 'hp-bar h-full bg-yellow-500';
+            else bar.className = 'hp-bar h-full bg-red-500';
+        }
+
+        function loadBossQ() {
+            bState.answered = false;
+            const q = bState.qs[bState.qIdx];
+            
+            const card = document.getElementById('boss-q-card');
+            card.classList.remove('animate-pop'); void card.offsetWidth; card.classList.add('animate-pop');
+            
+            document.getElementById('boss-q-en').innerText = q.en;
+            document.getElementById('boss-q-ar').innerText = q.ar;
+            document.getElementById('boss-q-type').innerText = q.type;
+            
+            // Hide next button, hide feedback
+            document.getElementById('btn-boss-next').classList.add('hidden');
+            const fb = document.getElementById('boss-feedback');
+            fb.classList.add('hidden'); fb.className = 'hidden mt-6 text-center font-black text-2xl py-4 rounded-xl';
+
+            // Reset Options
+            for(let i=0; i<4; i++) {
+                const btn = document.getElementById(`b-opt-${i}`);
+                btn.classList.add('hidden');
+                btn.className = `btn-game w-full bg-slate-700 text-white p-4 rounded-xl font-bold en-text text-right border-2 border-slate-600 hover:border-blue-400 hidden`;
+            }
+
+            // Populate active options
+            q.opts.forEach((opt, i) => {
+                const btn = document.getElementById(`b-opt-${i}`);
+                btn.innerText = opt;
+                btn.classList.remove('hidden');
+            });
+        }
+
+        window.evalBoss = function(idx) {
+            if(bState.answered) return;
+            bState.answered = true;
+            const q = bState.qs[bState.qIdx];
+            const isCor = (idx === q.ans);
+            
+            const btn = document.getElementById(`b-opt-${idx}`);
+            const fb = document.getElementById('boss-feedback');
+            fb.classList.remove('hidden');
+
+            // Disable all buttons
+            for(let i=0; i<q.opts.length; i++) {
+                const b = document.getElementById(`b-opt-${i}`);
+                b.style.pointerEvents = 'none';
+                if(i !== q.ans) b.classList.add('opacity-50');
+            }
+
+            if(isCor) {
+                playSound('correct');
+                btn.classList.replace('bg-slate-700', 'bg-green-600');
+                btn.classList.replace('border-slate-600', 'border-green-400');
+                
+                bState.score += 15; addXP(15);
+                bState.bHP -= bState.dmg;
+                if(bState.bHP < 0) bState.bHP = 0;
+                updateHPBar('boss-hp', bState.bHP);
+                
+                // Animate Boss Damage
+                const boss = document.getElementById('boss-container');
+                boss.classList.add('animate-shake', 'brightness-50', 'bg-red-900');
+                setTimeout(() => boss.classList.remove('animate-shake', 'brightness-50', 'bg-red-900'), 400);
+
+                fb.innerText = "ضربة قوية للزعيم! ⚔️";
+                fb.classList.add('bg-green-500/20', 'text-green-400', 'border', 'border-green-500');
+                spawnStars(null, 2);
+            } else {
+                playSound('wrong');
+                btn.classList.replace('bg-slate-700', 'bg-red-600');
+                btn.classList.replace('border-slate-600', 'border-red-400');
+                
+                const cBtn = document.getElementById(`b-opt-${q.ans}`);
+                cBtn.classList.replace('bg-slate-700', 'bg-green-600');
+                cBtn.classList.replace('opacity-50', 'opacity-100');
+
+                bState.pHP -= 20; // Fixed penalty
+                if(bState.pHP < 0) bState.pHP = 0;
+                updateHPBar('player-hp', bState.pHP);
+
+                const card = document.getElementById('boss-q-card');
+                card.classList.add('animate-shake', 'border-red-500');
+                setTimeout(() => card.classList.remove('animate-shake', 'border-red-500'), 400);
+
+                fb.innerText = "لقد تلقيت ضربة! 💥";
+                fb.classList.add('bg-red-500/20', 'text-red-400', 'border', 'border-red-500');
+            }
+
+            // Restore pointer events for next Q
+            setTimeout(() => {
+                for(let i=0; i<4; i++) document.getElementById(`b-opt-${i}`).style.pointerEvents = 'auto';
+                
+                if(bState.pHP <= 0) {
+                    triggerEndScreen(bState.score, "لقد نفدت طاقتك. تدرب أكثر وحاول مرة أخرى!", "💀");
+                } else if(bState.bHP <= 0 || bState.qIdx >= bState.qs.length - 1) {
+                    triggerEndScreen(bState.score + 50, "لقد هزمت الزعيم! أنت بطل حقيقي.", "👾");
+                } else {
+                    document.getElementById('btn-boss-next').classList.remove('hidden');
+                }
+            }, 1000);
+        };
+
+        window.nextBossQ = function() {
+            playSound('click');
+            bState.qIdx++;
+            loadBossQ();
+        };
+
+        // =====================================
+        // GAME 3: REASONING RESCUE
+        // =====================================
+        let rState = { qs: [], idx: 0, score: 0 };
+        
+        function startGame3() {
+            rState.qs = [...DB.reasoning].sort(() => Math.random() - 0.5);
+            rState.idx = 0; rState.score = 0;
+            showView('game3');
+            loadReasonCard();
+        }
+
+        function loadReasonCard() {
+            if(rState.idx >= rState.qs.length) {
+                triggerEndScreen(rState.score, "أنهيت تحدي العباقرة بنجاح مذهل!", "🦸‍♂️");
+                return;
+            }
+
+            const q = rState.qs[rState.idx];
+            const cardInner = document.getElementById('rs-card-inner');
+            
+            // Safe CSS-only flip reset
+            cardInner.style.transition = 'none';
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                document.getElementById('rs-type').innerText = q.t;
+                document.getElementById('rs-q-en').innerText = q.q_en;
+                document.getElementById('rs-q-ar').innerText = q.q_ar;
+                document.getElementById('rs-a-en').innerText = q.a_en;
+                document.getElementById('rs-a-ar').innerText = q.a_ar;
+                document.getElementById('rs-progress').innerText = `${rState.idx + 1} / ${rState.qs.length}`;
+                
+                cardInner.style.transition = 'transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1)';
+            }, 50);
+        }
+
+        window.flipReasonCard = function() {
+            playSound('click');
+            document.getElementById('rs-card-inner').classList.add('rotate-y-180');
+        };
+
+        window.evalReason = function(isCor, e) {
+            if(isCor) {
+                playSound('correct');
+                rState.score += 15;
+                addXP(15);
+                spawnStars(e, 3);
+            } else {
+                playSound('wrong');
+                const cont = document.getElementById('rs-card-inner').parentElement;
+                cont.classList.remove('animate-shake'); void cont.offsetWidth; cont.classList.add('animate-shake');
+            }
+            rState.idx++;
+            setTimeout(loadReasonCard, 400);
+        };
+
+    </script>
+</body>
+</html>
